@@ -1,0 +1,18 @@
+# Dataset and image files
+dataset/
+myntradataset/
+images/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment variables
+.env
+
+# Jupyter files
+.ipynb_checkpoints/
