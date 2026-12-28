@@ -1,0 +1,16 @@
+              precision    recall  f1-score   support
+
+Casual Shoes       0.98      0.93      0.95       428
+    Handbags       0.97      0.98      0.97       265
+       Heels       0.86      0.96      0.91       199
+       Jeans       0.99      1.00      0.99        92
+      Kurtas       0.92      0.93      0.92       278
+      Sarees       0.98      0.97      0.98        65
+      Shirts       0.86      0.84      0.85       483
+        Tops       0.52      0.84      0.65       265
+     Tshirts       0.94      0.79      0.86      1061
+     Watches       0.99      0.99      0.99       382
+
+    accuracy                           0.89      3518
+   macro avg       0.90      0.92      0.91      3518
+weighted avg       0.90      0.89      0.89      3518
