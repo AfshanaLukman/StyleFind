@@ -1,6 +1,11 @@
 pandas
 Pillow
 tensorflow==2.22.1
-
 scikit-learn
 scikit-image
+
+fastapi
+uvicorn
+python-multipart
+pytest
+httpx

@@ -22,3 +22,6 @@ models/*.keras
 
 # HOG + SVM model files
 models/*.pkl
+
+# Uploaded user images
+uploads/
