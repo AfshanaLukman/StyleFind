@@ -10,7 +10,6 @@ import json
 # Dataset paths
 train_dir = "dataset/split/train"
 validation_dir = "dataset/split/validation"
-test_dir = "dataset/split/test"
 
 # Image settings
 IMG_SIZE = (128, 128)
@@ -29,7 +28,6 @@ train_datagen = ImageDataGenerator(
 
 # Load validation images without augmentation
 validation_datagen = ImageDataGenerator(rescale=1.0 / 255)
-test_datagen = ImageDataGenerator(rescale=1.0 / 255)
 
 train_data = train_datagen.flow_from_directory(
     train_dir,
@@ -46,13 +44,7 @@ validation_data = validation_datagen.flow_from_directory(
     class_mode="categorical",
     shuffle=False
 )
-test_data = test_datagen.flow_from_directory(
-    test_dir,
-    target_size=IMG_SIZE,
-    batch_size=BATCH_SIZE,
-    class_mode="categorical",
-    shuffle=False
-)
+
 # Save clothing category mapping
 os.makedirs("models", exist_ok=True)
 
@@ -110,11 +102,6 @@ history = model.fit(
     class_weight=class_weights,
     callbacks=[early_stopping]
 )
-# Evaluate model using test data
-test_loss, test_accuracy = model.evaluate(test_data)
-
-print("Test Loss:", test_loss)
-print("Test Accuracy:", test_accuracy)
 # Save trained model
 os.makedirs("models", exist_ok=True)
 model.save("models/stylefind_cnn.keras")

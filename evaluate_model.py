@@ -2,6 +2,8 @@ import tensorflow as tf
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 import numpy as np
 
+from sklearn.metrics import classification_report
+
 # Test dataset path
 test_dir = "dataset/split/test"
 
