@@ -61,3 +61,17 @@ def test_upload_invalid_image_content():
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Invalid image file."
+# Test 5: Half of a JPG image should be rejected
+def test_upload_half_jpg_image():
+    image = create_test_image("JPEG")
+    data = image.getvalue()
+
+    half_image = data[:len(data)//2]
+
+    response = client.post(
+        "/upload",
+        files={"file": ("damaged.jpg", half_image, "image/jpeg")}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid image file."

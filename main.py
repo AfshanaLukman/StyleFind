@@ -4,7 +4,7 @@ import uuid
 from io import BytesIO
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 
 app = FastAPI(title="StyleFind API")
 
@@ -48,9 +48,12 @@ async def upload_image(file: UploadFile = File(...)):
                     detail="File extension does not match image format."
                 )
 
-            image.verify()
+            image.load()
 
-    except (UnidentifiedImageError, OSError):
+    except HTTPException:
+        raise
+
+    except Exception:
         raise HTTPException(
             status_code=400,
             detail="Invalid image file."
