@@ -25,3 +25,4 @@ models/*.pkl
 
 # Uploaded user images
 uploads/
+models/*.npz
