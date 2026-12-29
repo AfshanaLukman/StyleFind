@@ -2,9 +2,7 @@ import os
 import numpy as np
 import joblib
 
-from skimage.color import rgb2gray
-from skimage.transform import resize
-from skimage.feature import hog
+from image_preprocessing import extract_hog_features
 from skimage.io import imread
 from sklearn.svm import LinearSVC
 from sklearn.metrics import accuracy_score, classification_report
@@ -14,7 +12,6 @@ from sklearn.preprocessing import LabelEncoder
 TRAIN_DIR = "dataset/split/train"
 VALIDATION_DIR = "dataset/split/validation"
 
-IMG_SIZE = (128, 128)
 
 
 def extract_features(data_dir):
@@ -35,23 +32,8 @@ def extract_features(data_dir):
             try:
                 image = imread(image_path)
 
-                # Convert to RGB if necessary
-                if image.ndim == 2:
-                    gray_image = image
-                else:
-                    image = image[:, :, :3]
-                    gray_image = rgb2gray(image)
-
-                # Resize image to a fixed size
-                gray_image = resize(gray_image, IMG_SIZE, anti_aliasing=True)
-                # Extract HOG features
-                feature = hog(
-                    gray_image,
-                    orientations=9,
-                    pixels_per_cell=(8, 8),
-                    cells_per_block=(2, 2),
-                    block_norm="L2-Hys"
-                    )
+                # Extract HOG features using shared preprocessing
+                feature = extract_hog_features(image)
 
                 features.append(feature)
                 labels.append(category)
