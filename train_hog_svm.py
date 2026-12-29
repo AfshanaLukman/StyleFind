@@ -1,9 +1,11 @@
 import os
 import numpy as np
+import joblib
 
+from skimage.color import rgb2gray
+from skimage.transform import resize
 from skimage.feature import hog
 from skimage.io import imread
-from skimage.color import rgb2gray
 from sklearn.svm import LinearSVC
 from sklearn.metrics import accuracy_score, classification_report
 from sklearn.preprocessing import LabelEncoder
@@ -40,6 +42,8 @@ def extract_features(data_dir):
                     image = image[:, :, :3]
                     gray_image = rgb2gray(image)
 
+                # Resize image to a fixed size
+                gray_image = resize(gray_image, IMG_SIZE, anti_aliasing=True)
                 # Extract HOG features
                 feature = hog(
                     gray_image,
@@ -47,7 +51,7 @@ def extract_features(data_dir):
                     pixels_per_cell=(8, 8),
                     cells_per_block=(2, 2),
                     block_norm="L2-Hys"
-                )
+                    )
 
                 features.append(feature)
                 labels.append(category)
@@ -78,6 +82,14 @@ svm_model = LinearSVC(
 )
 
 svm_model.fit(X_train, y_train_encoded)
+
+# Save trained SVM model and label encoder
+os.makedirs("models", exist_ok=True)
+
+joblib.dump(svm_model, "models/hog_svm_model.pkl")
+joblib.dump(label_encoder, "models/hog_svm_label_encoder.pkl")
+
+print("SVM model and label encoder saved successfully!")
 
 # Make predictions
 print("\nEvaluating model...")
