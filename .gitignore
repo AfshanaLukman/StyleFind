@@ -16,3 +16,6 @@ venv/
 
 # Jupyter files
 .ipynb_checkpoints/
+
+# Trained model files
+models/*.keras
