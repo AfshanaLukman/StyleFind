@@ -13,18 +13,25 @@ from PIL import Image
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load the trained model and label encoder once at startup
+    # Load model and label encoder once at startup
     app.state.svm_model = joblib.load("models/hog_svm_model.pkl")
     app.state.label_encoder = joblib.load(
         "models/hog_svm_label_encoder.pkl"
     )
 
+    # Load saved HOG features and filenames once at startup
+    with np.load("models/hog_features.npz") as saved_data:
+        app.state.training_features = saved_data["features"]
+        app.state.training_filenames = saved_data["filenames"]
+
     print("HOG + SVM model loaded successfully!")
+    print("HOG similarity features loaded successfully!")
 
     yield
 
 
 app = FastAPI(title="StyleFind API", lifespan=lifespan)
+
 UPLOAD_DIR = "uploads"
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -35,10 +42,9 @@ ALLOWED_EXTENSIONS = {
 }
 
 
-@app.post("/upload")
-async def upload_image(file: UploadFile = File(...)):
+# Shared function for image validation
+async def validate_image(file: UploadFile):
 
-    # Check file extension
     extension = os.path.splitext(file.filename or "")[1].lower()
 
     if extension not in ALLOWED_EXTENSIONS:
@@ -47,7 +53,6 @@ async def upload_image(file: UploadFile = File(...)):
             detail="Only JPG and PNG files are allowed."
         )
 
-    # Read maximum 5 MB + 1 byte
     contents = await file.read(MAX_FILE_SIZE + 1)
 
     if len(contents) > MAX_FILE_SIZE:
@@ -56,9 +61,9 @@ async def upload_image(file: UploadFile = File(...)):
             detail="Image size must not exceed 5 MB."
         )
 
-    # Verify actual image content
     try:
         with Image.open(BytesIO(contents)) as image:
+
             if image.format != ALLOWED_EXTENSIONS[extension]:
                 raise HTTPException(
                     status_code=400,
@@ -76,7 +81,15 @@ async def upload_image(file: UploadFile = File(...)):
             detail="Invalid image file."
         )
 
-    # Generate a unique filename
+    return contents, extension
+
+
+# Upload image endpoint
+@app.post("/upload")
+async def upload_image(file: UploadFile = File(...)):
+
+    contents, extension = await validate_image(file)
+
     new_filename = f"{uuid.uuid4().hex}{extension}"
 
     os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -91,52 +104,18 @@ async def upload_image(file: UploadFile = File(...)):
         "filename": new_filename
     }
 
+
+# Predict clothing category endpoint
 @app.post("/predict")
 async def predict_image(file: UploadFile = File(...)):
 
-    # Check file extension
-    extension = os.path.splitext(file.filename or "")[1].lower()
+    contents, extension = await validate_image(file)
 
-    if extension not in ALLOWED_EXTENSIONS:
-        raise HTTPException(
-            status_code=400,
-            detail="Only JPG and PNG files are allowed."
-        )
+    with Image.open(BytesIO(contents)) as image:
+        image_array = np.array(image.convert("RGB"))
 
-    # Read maximum 5 MB + 1 byte
-    contents = await file.read(MAX_FILE_SIZE + 1)
-
-    if len(contents) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="Image size must not exceed 5 MB."
-        )
-
-    # Validate the uploaded image
-    try:
-        with Image.open(BytesIO(contents)) as image:
-            if image.format != ALLOWED_EXTENSIONS[extension]:
-                raise HTTPException(
-                    status_code=400,
-                    detail="File extension does not match image format."
-                )
-
-            image.load()
-            image_array = np.array(image.convert("RGB"))
-
-    except HTTPException:
-        raise
-
-    except Exception:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid image file."
-        )
-
-    # Extract HOG features using shared preprocessing
     features = extract_hog_features(image_array)
 
-    # Predict clothing category
     prediction = app.state.svm_model.predict(
         features.reshape(1, -1)
     )
@@ -145,6 +124,41 @@ async def predict_image(file: UploadFile = File(...)):
         prediction
     )[0]
 
+    return {"category": category}
+# Find five similar clothing images endpoint
+@app.post("/similar")
+async def find_similar_images(file: UploadFile = File(...)):
+
+    # Validate uploaded image
+    contents, extension = await validate_image(file)
+
+    # Read uploaded image
+    with Image.open(BytesIO(contents)) as image:
+        image_array = np.array(image.convert("RGB"))
+
+    # Extract HOG features
+    query_features = extract_hog_features(image_array)
+
+    # Calculate cosine similarity
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    similarities = cosine_similarity(
+        query_features.reshape(1, -1),
+        app.state.training_features
+    )[0]
+
+    # Find five highest similarity scores
+    top_indices = np.argsort(similarities)[::-1][:5]
+
+    results = []
+
+    for index in top_indices:
+        results.append({
+            "image_path": str(app.state.training_filenames[index]),
+            "similarity": round(float(similarities[index]), 4)
+        })
+
     return {
-        "category": category
+        "message": "Similar images found successfully!",
+        "results": results
     }
