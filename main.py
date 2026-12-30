@@ -11,7 +11,6 @@ from io import BytesIO
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from PIL import Image
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Load model and label encoder once at startup
@@ -20,7 +19,14 @@ async def lifespan(app: FastAPI):
         "models/hog_svm_label_encoder.pkl"
     )
 
+    # Load saved HOG features and filenames once at startup
+    with np.load("models/hog_features.npz") as saved_data:
+        app.state.training_features = saved_data["features"]
+        app.state.training_filenames = saved_data["filenames"]
+
     print("HOG + SVM model loaded successfully!")
+    print("HOG similarity features loaded successfully!")
+
     yield
 
 
@@ -119,3 +125,40 @@ async def predict_image(file: UploadFile = File(...)):
     )[0]
 
     return {"category": category}
+# Find five similar clothing images endpoint
+@app.post("/similar")
+async def find_similar_images(file: UploadFile = File(...)):
+
+    # Validate uploaded image
+    contents, extension = await validate_image(file)
+
+    # Read uploaded image
+    with Image.open(BytesIO(contents)) as image:
+        image_array = np.array(image.convert("RGB"))
+
+    # Extract HOG features
+    query_features = extract_hog_features(image_array)
+
+    # Calculate cosine similarity
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    similarities = cosine_similarity(
+        query_features.reshape(1, -1),
+        app.state.training_features
+    )[0]
+
+    # Find five highest similarity scores
+    top_indices = np.argsort(similarities)[::-1][:5]
+
+    results = []
+
+    for index in top_indices:
+        results.append({
+            "image_path": str(app.state.training_filenames[index]),
+            "similarity": round(float(similarities[index]), 4)
+        })
+
+    return {
+        "message": "Similar images found successfully!",
+        "results": results
+    }
