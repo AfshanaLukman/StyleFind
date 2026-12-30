@@ -36,3 +36,15 @@ def test_similar_returns_five_images():
         assert "similarity" in result
         assert isinstance(result["similarity"], float)
         assert -1 <= result["similarity"] <= 1
+# Test: Similar endpoint should reject an invalid image
+def test_similar_rejects_bad_image():
+    bad_image = io.BytesIO(b"This is not a valid image")
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/similar",
+            files={"file": ("bad.jpg", bad_image, "image/jpeg")}
+        )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Invalid image file."
