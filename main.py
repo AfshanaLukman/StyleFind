@@ -3,12 +3,18 @@ import os
 import uuid
 import joblib
 import numpy as np
+import pandas as pd
 
-from contextlib import asynccontextmanager
-from image_preprocessing import extract_hog_features
+from pathlib import Path
 from io import BytesIO
+from contextlib import asynccontextmanager
+
+from image_preprocessing import extract_hog_features
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
 from PIL import Image
 
 @asynccontextmanager
@@ -23,7 +29,11 @@ async def lifespan(app: FastAPI):
     with np.load("models/hog_features.npz") as saved_data:
         app.state.training_features = saved_data["features"]
         app.state.training_filenames = saved_data["filenames"]
-
+    # Load product information from styles.csv once at startup
+    app.state.products = pd.read_csv(
+        "styles.csv",
+        on_bad_lines="skip"
+    )
     print("HOG + SVM model loaded successfully!")
     print("HOG similarity features loaded successfully!")
 
@@ -31,6 +41,22 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="StyleFind API", lifespan=lifespan)
+# Serve static files such as CSS, JavaScript, and images
+app.mount(
+    "/static",
+    StaticFiles(directory="static"),
+    name="static"
+)
+app.mount(
+    "/product-images",
+    StaticFiles(directory="dataset/split"),
+    name="product-images"
+)
+
+# Display the StyleFind home page
+@app.get("/")
+async def home():
+    return FileResponse("static/index.html")
 
 UPLOAD_DIR = "uploads"
 MAX_FILE_SIZE = 5 * 1024 * 1024
@@ -160,5 +186,72 @@ async def find_similar_images(file: UploadFile = File(...)):
 
     return {
         "message": "Similar images found successfully!",
+        "results": results
+    }
+# Combined search endpoint for the StyleFind web page
+@app.post("/search")
+async def search_products(file: UploadFile = File(...)):
+
+    # Validate uploaded image
+    contents, extension = await validate_image(file)
+
+    # Convert uploaded image to RGB
+    with Image.open(BytesIO(contents)) as image:
+        image_array = np.array(image.convert("RGB"))
+
+    # Extract HOG features
+    query_features = extract_hog_features(image_array)
+    query_features = query_features.reshape(1, -1)
+
+    # Predict clothing category
+    prediction = app.state.svm_model.predict(query_features)
+
+    category = app.state.label_encoder.inverse_transform(
+        prediction
+    )[0]
+
+    # Calculate similarity with training images
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    similarities = cosine_similarity(
+        query_features,
+        app.state.training_features
+    )[0]
+
+    # Find five closest images
+    top_indices = np.argsort(similarities)[::-1][:5]
+
+    results = []
+
+    for index in top_indices:
+
+        image_path = Path(
+            str(app.state.training_filenames[index])
+        )
+
+        image_id = int(image_path.stem)
+
+        # Find product information using image ID
+        matching_products = app.state.products[
+            app.state.products["id"] == image_id
+        ]
+
+        if matching_products.empty:
+            product_name = "Product information unavailable"
+            colour = "Unknown"
+        else:
+            product = matching_products.iloc[0]
+            product_name = product["productDisplayName"]
+            colour = product["baseColour"]
+
+        results.append({
+            "image_url": f"/product-images/{image_path.relative_to('dataset/split').as_posix()}",
+            "product_name": product_name,
+            "colour": colour,
+            "similarity": round(float(similarities[index]), 4)
+        })
+
+    return {
+        "category": category,
         "results": results
     }
