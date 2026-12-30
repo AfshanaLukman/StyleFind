@@ -244,6 +244,9 @@ async def search_products(file: UploadFile = File(...)):
             product_name = product["productDisplayName"]
             colour = product["baseColour"]
 
+            if pd.isna(colour) or not str(colour).strip():
+                colour = "Unknown"
+
         results.append({
             "image_url": f"/product-images/{image_path.relative_to('dataset/split').as_posix()}",
             "product_name": product_name,

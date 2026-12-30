@@ -1,6 +1,6 @@
 
 import io
-
+import pandas as pd
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -59,3 +59,25 @@ def test_search_rejects_bad_image():
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Invalid image file."
+    
+# Test: Products with missing colours should return Unknown
+def test_search_returns_unknown_for_missing_colour(monkeypatch):
+    image = create_test_image()
+
+    with TestClient(app) as client:
+        products = app.state.products.copy()
+        products["baseColour"] = pd.NA
+
+        monkeypatch.setattr(app.state, "products", products)
+
+        response = client.post(
+            "/search",
+            files={"file": ("shirt.jpg", image, "image/jpeg")}
+        )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    for product in data["results"]:
+        assert product["colour"] == "Unknown"
