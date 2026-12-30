@@ -11,7 +11,7 @@ from image_preprocessing import extract_hog_features
 VALIDATION_DIR = Path("dataset/split/validation")
 FEATURES_FILE = "models/hog_features.npz"
 TOP_N = 5
-IMAGES_PER_CATEGORY = 2
+IMAGES_PER_CATEGORY = 20
 RANDOM_SEED = 42
 
 
