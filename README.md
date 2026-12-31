@@ -1,4 +1,4 @@
-# StyleFind
+﻿# StyleFind
 
 AI-based clothing image classification and similarity search web application built using Python, HOG, SVM and FastAPI.
 
@@ -173,8 +173,11 @@ The tests cover prediction, product search, similar-image search and image uploa
 ## Model Evaluation
 
 - HOG + SVM validation accuracy: 93.38%.
+- HOG + SVM test accuracy: 93.21%.
 - Similarity search evaluation: 91% overall.
 - Evaluation used 200 validation images and checked five similar results per image.
+- Run `python evaluate_test.py` to evaluate the saved model on the test dataset.
+- Test results are saved in `results/hog_svm_test_report.txt`.
 
 ## Known Limitations
 
