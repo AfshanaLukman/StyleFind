@@ -142,13 +142,22 @@ async def predict_image(file: UploadFile = File(...)):
 
     features = extract_hog_features(image_array)
 
-    prediction = app.state.svm_model.predict(
-        features.reshape(1, -1)
-    )
+    query_features = features.reshape(1, -1)
+
+    prediction = app.state.svm_model.predict(query_features)
 
     category = app.state.label_encoder.inverse_transform(
         prediction
     )[0]
+
+    decision_scores = app.state.svm_model.decision_function(
+        query_features
+    )
+
+    max_score = float(np.max(decision_scores))
+
+    if max_score < 0.10:
+        category = "Not sure"
 
     return {"category": category}
 # Find five similar clothing images endpoint
@@ -203,12 +212,27 @@ async def search_products(file: UploadFile = File(...)):
     query_features = extract_hog_features(image_array)
     query_features = query_features.reshape(1, -1)
 
-    # Predict clothing category
+       # Predict clothing category
     prediction = app.state.svm_model.predict(query_features)
 
     category = app.state.label_encoder.inverse_transform(
         prediction
     )[0]
+
+    # Check whether the model is confident enough
+    decision_scores = app.state.svm_model.decision_function(
+        query_features
+    )
+
+    max_score = float(np.max(decision_scores))
+
+    if max_score < 0.10:
+        category = "Not sure"
+    if category == "Not sure":
+        return {
+            "category": category,
+            "results": []
+        }
 
     # Calculate similarity with training images
     from sklearn.metrics.pairwise import cosine_similarity
