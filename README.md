@@ -1,4 +1,4 @@
-# StyleFind
+﻿# StyleFind
 
 AI-based clothing image classification and similarity search web application built using Python, HOG, SVM and FastAPI.
 
@@ -10,7 +10,6 @@ StyleFind allows users to upload a clothing image, predicts its category and dis
 - Predict clothing categories.
 - Find five visually similar products.
 - Display product names and colours.
-
 ## Technologies
 
 - Python 3.12
@@ -21,7 +20,6 @@ StyleFind allows users to upload a clothing image, predicts its category and dis
 - Pandas
 - Pillow
 - Pytest
-
 ## Supported Categories
 
 1. Tshirts
@@ -34,7 +32,6 @@ StyleFind allows users to upload a clothing image, predicts its category and dis
 8. Heels
 9. Jeans
 10. Sarees
-
 ## 1. Clone the Repository
 
 ```powershell
@@ -173,16 +170,17 @@ The tests cover prediction, product search, similar-image search and image uploa
 ## Model Evaluation
 
 - HOG + SVM validation accuracy: 93.38%.
+- HOG + SVM test accuracy: 93.21%.
 - Similarity search evaluation: 91% overall.
 - Evaluation used 200 validation images and checked five similar results per image.
-
+- Run `python evaluate_test.py` to evaluate the saved model on the test dataset.
+- Test results are saved in `results/hog_svm_test_report.txt`.
 ## Known Limitations
 
 - Similarity search is less accurate for the Tops category (51%).
 - Tops, Shirts and Tshirts can have similar visual shapes.
 - HOG focuses on image shapes and textures rather than understanding clothing categories.
 - Images outside the 10 supported categories may still be classified as one of the 10 categories. For example, a skirt image may be incorrectly predicted as Shirts because the model does not currently detect unsupported categories.
-
 ## Important Notes
 
 - Dataset images and generated model files are excluded from Git.

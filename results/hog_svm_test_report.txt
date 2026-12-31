@@ -1,0 +1,19 @@
+Test Accuracy: 93.21%
+
+Classification Report:
+              precision    recall  f1-score   support
+
+Casual Shoes       0.97      0.98      0.98       428
+    Handbags       0.99      0.99      0.99       265
+       Heels       0.97      0.95      0.96       199
+       Jeans       0.97      0.97      0.97        92
+      Kurtas       0.93      0.94      0.93       278
+      Sarees       0.98      0.97      0.98        65
+      Shirts       0.92      0.93      0.92       483
+        Tops       0.71      0.64      0.68       265
+     Tshirts       0.92      0.94      0.93      1061
+     Watches       0.99      0.99      0.99       382
+
+    accuracy                           0.93      3518
+   macro avg       0.94      0.93      0.93      3518
+weighted avg       0.93      0.93      0.93      3518
